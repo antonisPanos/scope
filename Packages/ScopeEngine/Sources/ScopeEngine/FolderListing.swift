@@ -5,23 +5,42 @@ import Foundation
 extension FileEngine {
     /// The named children of `folder` as they are now. A name with no item
     /// in the result is gone.
+    ///
+    /// Each item carries the name the disk stores. On a case-insensitive
+    /// disk a name differing only in case still finds the item, so after a
+    /// rename from "photos" to "Photos" both names find one folder: it is
+    /// returned once, as "Photos", and "photos" counts as gone.
     public func children(named names: Set<String>, in folder: URL) async throws -> [FileItem] {
         return try await onIOThreads {
             let directory = try pathGuard.checkTarget(folder)
             var items: [FileItem] = []
+            var found: Set<String> = []
             for (index, name) in names.enumerated() {
                 if index % 256 == 0 { try Task.checkCancellation() }
                 guard !name.isEmpty, name != ".", name != "..", !name.contains("/") else { continue }
-                let url = directory.appendingPathComponent(name)
-                // A listing describes the link itself, even if its target
-                // is missing, loops, or lives outside the readable roots.
-                guard let location = try? pathGuard.checkLocation(url), let item = try? FileItem(url: location) else {
-                    continue
+                guard var item = child(named: name, in: directory) else { continue }
+                // Another spelling of a stored name: describe the item by the
+                // stored one, so it keeps one URL however it was asked for.
+                if item.name != name {
+                    guard !item.name.isEmpty, !item.name.contains("/"),
+                        let stored = child(named: item.name, in: directory)
+                    else { continue }
+                    item = stored
                 }
+                guard found.insert(item.url.lastPathComponent).inserted else { continue }
                 items.append(item)
             }
             return items
         }
+    }
+
+    /// The item at `name` in `directory`, or nil when there is none.
+    private func child(named name: String, in directory: URL) -> FileItem? {
+        let url = directory.appendingPathComponent(name)
+        // A listing describes the link itself, even if its target
+        // is missing, loops, or lives outside the readable roots.
+        guard let location = try? pathGuard.checkLocation(url) else { return nil }
+        return try? FileItem(url: location)
     }
 }
 

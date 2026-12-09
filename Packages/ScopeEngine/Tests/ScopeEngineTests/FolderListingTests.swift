@@ -38,6 +38,27 @@ import Testing
         #expect(Set(after) == Set(full))
     }
 
+    @Test func caseOnlyRenameLeavesOneItem() async throws {
+        let values = try sandbox.root.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
+        guard values.volumeSupportsCaseSensitiveNames == false else { return }
+        try sandbox.write("photos/a.txt", "a")
+        try sandbox.write("b.txt", "b")
+        let before = try await sandbox.engine.contentsOfDirectory(at: sandbox.root)
+
+        try FileManager.default.moveItem(at: sandbox.url("photos"), to: sandbox.url("Photos"))
+        // Both spellings find the folder on a case-insensitive disk.
+        let names: Set = ["photos", "Photos"]
+        let fresh = try await sandbox.engine.children(named: names, in: sandbox.root)
+        #expect(fresh.map(\.url.lastPathComponent) == ["Photos"])
+        #expect(fresh.map(\.name) == ["Photos"])
+
+        let after = FolderListing.updating(before, names: names, with: fresh)
+        #expect(after.map(\.name).sorted() == ["Photos", "b.txt"])
+        // The same as reading the whole folder again.
+        let full = try await sandbox.engine.contentsOfDirectory(at: sandbox.root)
+        #expect(Set(after) == Set(full))
+    }
+
     @Test func refusesNamesThatLeaveTheFolder() async throws {
         try sandbox.write("inside/a.txt", "a")
         try sandbox.write("secret.txt", "s")
