@@ -3,6 +3,13 @@
 All notable changes to Scope. Versions follow [Semantic Versioning](https://semver.org);
 entries are written by release-please from the conventional commits on `main`.
 
+## [0.9.1](https://github.com/antonisPanos/scope/compare/v0.9.0...v0.9.1) (2026-12-09)
+
+
+### Bug fixes
+
+* **engine:** show a folder once after a case-only rename ([#203](https://github.com/antonisPanos/scope/issues/203)) ([9cb275a](https://github.com/antonisPanos/scope/commit/9cb275ae80cc114c241c96e5ce2f9820d460ccb6))
+
 ## [0.9.0](https://github.com/antonisPanos/scope/compare/v0.8.0...v0.9.0) (2026-11-24)
 
 
